@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="mb-3">Agent Dashboard</h3>
+<p class="text-muted small">Target: <strong>13 emails/hr</strong> | Shift: <strong>4 hrs/day (52 emails/day)</strong> | Rate: <strong>${{ hourly_rate }}/hr</strong> ($150/month for 104 hrs)</p>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card text-bg-primary">
+      <div class="card-body"><h6>Total Sent Emails</h6><h3>{{ total_sent }}</h3></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-bg-success">
+      <div class="card-body"><h6>Approved Productive Hrs</h6><h3>{{ payable_hours }} hrs</h3></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-bg-warning">
+      <div class="card-body"><h6>Total Waste Hrs</h6><h3>{{ total_waste }} hrs</h3></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-bg-dark">
+      <div class="card-body"><h6>Estimated Pay</h6><h3>${{ estimated_pay }}</h3></div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-bold">Submit Daily Productivity Report</div>
+  <div class="card-body">
+    <form method="POST" class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label">Date</label>
+        <input type="date" name="report_date" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Sent Emails *</label>
+        <input type="number" name="sent" min="0" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Drafted</label>
+        <input type="number" name="drafted" min="0" value="0" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Approved</label>
+        <input type="number" name="approved" min="0" value="0" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Closed (not sent)</label>
+        <input type="number" name="closed_not_sent" min="0" value="0" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Approved don't send</label>
+        <input type="number" name="approved_dont_send" min="0" value="0" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Not approved</label>
+        <input type="number" name="not_approved" min="0" value="0" class="form-control">
+      </div>
+      <div class="col-md-3 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary w-100">Submit Report</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-bold">My Daily Reports</div>
+  <div class="table-responsive">
+    <table class="table table-striped mb-0 align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>Date</th><th>Sent</th><th>Drafted</th><th>Closed</th>
+          <th>Productive Hrs</th><th>Waste Hrs</th><th>Extra Hrs</th>
+          <th>Extra Status</th><th>Complete Shortfall</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+        <tr>
+          <td>{{ r.report_date }}</td>
+          <td><strong>{{ r.sent }}</strong></td>
+          <td>{{ r.drafted }}</td>
+          <td>{{ r.closed_not_sent }}</td>
+          <td>{{ r.base_productive_hrs }}</td>
+          <td class="text-danger fw-bold">{{ r.waste_hrs }}</td>
+          <td class="text-success fw-bold">{{ r.extra_hrs }}</td>
+          <td>
+            <span class="badge bg-{% if r.extra_status == 'approved' %}success{% elif r.extra_status == 'pending' %}warning text-dark{% elif r.extra_status == 'rejected' %}danger{% else %}secondary{% endif %}">
+              {{ r.extra_status|upper }}
+            </span>
+          </td>
+          <td>
+            {% if r.waste_hrs > 0 %}
+            <form method="POST" action="{{ url_for('complete_outstanding', report_id=r.id) }}" class="d-flex gap-1">
+              <input type="number" name="completed_sent_emails" min="1" class="form-control form-control-sm" style="width:90px" placeholder="Emails" required>
+              <button class="btn btn-sm btn-outline-primary">Log</button>
+            </form>
+            {% else %}
+            <span class="text-muted small">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

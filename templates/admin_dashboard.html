@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="mb-3">Admin / Management Dashboard</h3>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card text-bg-dark"><div class="card-body"><h6>Total Agents</h6><h3>{{ total_agents }}</h3></div></div></div>
+  <div class="col-md-4"><div class="card text-bg-primary"><div class="card-body"><h6>Total Sent Emails</h6><h3>{{ total_sent_all }}</h3></div></div></div>
+  <div class="col-md-4"><div class="card text-bg-warning"><div class="card-body"><h6>Pending Approvals</h6><h3>{{ pending_extras|length + pending_outstanding|length }}</h3></div></div></div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-bold">Payroll Summary (Rate: ${{ hourly_rate }}/hr based on Approved Productive Hours)</div>
+  <div class="table-responsive">
+    <table class="table table-bordered mb-0">
+      <thead class="table-dark">
+        <tr>
+          <th>Agent</th><th>Sent Emails</th><th>Base Prod Hrs</th><th>Waste Hrs</th>
+          <th>Approved Extra Hrs</th><th>Approved Outstanding Hrs</th>
+          <th>Total Payable Hrs</th><th>Calculated Pay ($)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payroll %}
+        <tr>
+          <td><strong>{{ p.name }}</strong><br><small class="text-muted">{{ p.email }}</small></td>
+          <td>{{ p.total_sent }}</td>
+          <td>{{ p.base_prod }}</td>
+          <td class="text-danger">{{ p.waste }}</td>
+          <td class="text-success">{{ p.approved_extra }}</td>
+          <td class="text-success">{{ p.approved_outstanding }}</td>
+          <td><strong>{{ p.payable_hrs }}</strong></td>
+          <td class="fw-bold text-success">${{ p.pay_amount }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">Pending Extra Productivity Approvals</div>
+      <div class="card-body">
+        {% if pending_extras %}
+          {% for r in pending_extras %}
+          <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+            <div>
+              <strong>{{ r.agent_name }}</strong> ({{ r.report_date }})<br>
+              <small>Sent: {{ r.sent }} | Extra: <strong>{{ r.extra_hrs }} hrs</strong></small>
+            </div>
+            <div class="d-flex gap-1">
+              <form method="POST" action="{{ url_for('handle_extra', report_id=r.id, action='approved') }}">
+                <button class="btn btn-sm btn-success">Approve</button>
+              </form>
+              <form method="POST" action="{{ url_for('handle_extra', report_id=r.id, action='rejected') }}">
+                <button class="btn btn-sm btn-danger">Reject</button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted mb-0">No pending extra productivity requests.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">Pending Outstanding Hours Approvals</div>
+      <div class="card-body">
+        {% if pending_outstanding %}
+          {% for o in pending_outstanding %}
+          <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+            <div>
+              <strong>{{ o.agent_name }}</strong> (for {{ o.report_date }})<br>
+              <small>Completed: {{ o.completed_sent_emails }} emails ({{ o.completed_hours }} hrs)</small>
+            </div>
+            <div class="d-flex gap-1">
+              <form method="POST" action="{{ url_for('handle_outstanding', log_id=o.id, action='approved') }}">
+                <button class="btn btn-sm btn-success">Approve</button>
+              </form>
+              <form method="POST" action="{{ url_for('handle_outstanding', log_id=o.id, action='rejected') }}">
+                <button class="btn btn-sm btn-danger">Reject</button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted mb-0">No pending outstanding logs.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
